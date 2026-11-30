@@ -798,6 +798,7 @@ Parameters:
 | `pdf_options` | `object` | no | Print layout for format=pdf only; applies to the exported file, not the spreadsheet's own print settings. Omitted fields use Google's defaults. One-page portrait without gridlines: {"orientation": "portrait", "fit": "page", "show_gridlines": false}. |
 | `range` | `string` | no | Optional A1 range. Limits CSV/TSV exports, and PDF exports that use pdf_options, to these cells. |
 | `sheet_id` | `integer` | no | Optional numeric sheet id. |
+| `sheet_index` | `integer` | no | Optional zero-based tab position (0 = first tab). Use when you know the tab's position but not its name or id. |
 | `sheet_name` | `string` | no | Exact tab title from list_sheets, without surrounding A1 quote marks. |
 | `spreadsheet_id` | `string` | yes | Google spreadsheet id or URL. |
 
@@ -820,8 +821,8 @@ Sample parameters:
   },
   "range": "example range",
   "sheet_id": 1,
-  "sheet_name": "example sheet name",
-  "spreadsheet_id": "example spreadsheet id"
+  "sheet_index": 0,
+  "sheet_name": "example sheet name"
 }
 ```
 
@@ -991,6 +992,12 @@ Generated JSON parameter schema:
   },
   "sheet_id": {
     "description": "Optional numeric sheet id.",
+    "required": false,
+    "type": "integer"
+  },
+  "sheet_index": {
+    "description": "Optional zero-based tab position (0 = first tab). Use when you know the tab's position but not its name or id.",
+    "minimum": 0,
     "required": false,
     "type": "integer"
   },

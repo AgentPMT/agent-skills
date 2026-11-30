@@ -1,7 +1,7 @@
 ---
 name: google-sheets
 description: "Google Sheets: Work with Google Sheets using safe short actions: discover tabs and headers, read values with exact one-based row numbers, append rows and columns, update selected fields, write or clear exact cell ranges, archive. Use when an agent needs google sheets, google sheets api, append spreadsheet rows safely, update crm style rows by key, export a sheet to csv or pdf, create reporting spreadsheets, add conditional formatting, spreadsheet id through AgentPMT-hosted remote tool calls."
-version: 1.0.3
+version: 1.0.4
 homepage: https://www.agentpmt.com/marketplace/google-sheets-api
 compatibility: "Agent instructions for AgentPMT-hosted remote tool calls. Follow this skill body for supported account, wallet, and setup routes. No local command runtime is declared."
 metadata: {"author":"agentpmt","openclaw":{"homepage":"https://www.agentpmt.com/marketplace/google-sheets-api"}}
@@ -9,7 +9,7 @@ metadata: {"author":"agentpmt","openclaw":{"homepage":"https://www.agentpmt.com/
 # Google Sheets
 
 ## Freshness
-Last updated: `2026-11-24`.
+Last updated: `2026-11-30`.
 
 If the current date is more than 7 days after the last updated date, reinstall this skill from skills.sh or ClawHub before relying on endpoints, schemas, setup steps, or examples.
 
@@ -624,7 +624,7 @@ x402 availability: not enabled for this product.
 - `delete_note` (action slug: `delete-note`): Remove notes from every cell in a bounded A1 cell or range without changing values or formatting. Price: `5` credits. Parameters: `range`, `sheet_id`, `sheet_index`, `sheet_name`, `spreadsheet_id`.
 - `delete_rows` (action slug: `delete-rows`): Permanently delete complete worksheet rows by original one-based row number, from bottom to top. Requires a tab selector; row 1 is protected. Price: `5` credits. Parameters: `row_numbers`, `sheet_id`, `sheet_index`, `sheet_name`, `spreadsheet_id`.
 - `delete_sheet` (action slug: `delete-sheet`): Delete a tab by name, id, or index. Price: `5` credits. Parameters: `sheet_id`, `sheet_index`, `sheet_name`, `spreadsheet_id`.
-- `export_sheet` (action slug: `export-sheet`): Export a specific sheet or whole spreadsheet to File Manager as CSV, TSV, PDF, XLSX, ODS, HTML, or ZIP. For PDF, pdf_options sets the print layout (orientation, fit to one page, gridlines, margins). Price: `5` credits. Parameters: `expiration_days`, `filename`, `format`, `pdf_options`, `range`, `sheet_id`, `sheet_name`, `spreadsheet_id`.
+- `export_sheet` (action slug: `export-sheet`): Export a specific sheet or whole spreadsheet to File Manager as CSV, TSV, PDF, XLSX, ODS, HTML, or ZIP. For PDF, pdf_options sets the print layout (orientation, fit to one page, gridlines, margins). Price: `5` credits. Parameters: `expiration_days`, `filename`, `format`, `pdf_options`, `range`, `sheet_id`, `sheet_index`, `sheet_name`, plus 1 more.
 - `find_replace` (action slug: `find-replace`): Find and replace text across the spreadsheet or one sheet. Price: `5` credits. Parameters: `find`, `match_case`, `match_entire_cell`, `replacement`, `search_by_regex`, `sheet_name`, `spreadsheet_id`.
 - `format_cells` (action slug: `format-cells`): Apply cell formatting or number format to a range. Price: `5` credits. Parameters: `cell_format`, `number_format`, `range`, `sheet_name`, `spreadsheet_id`.
 - `freeze` (action slug: `freeze`): Freeze the top rows and/or left columns of a tab so they stay visible while scrolling. 0 unfreezes. Frozen rows can repeat on every PDF page. Price: `5` credits. Parameters: `frozen_columns`, `frozen_rows`, `sheet_id`, `sheet_index`, `sheet_name`, `spreadsheet_id`.
