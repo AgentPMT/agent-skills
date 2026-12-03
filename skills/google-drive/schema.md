@@ -161,19 +161,21 @@ Action slug: `delete-file`
 
 Price: `5` credits
 
-Permanently delete a file or folder (not recoverable).
+Permanently delete one file (cannot be undone) in two calls: the first call previews and changes nothing; the second, with the preview's confirmation_code, deletes exactly that file. Prefer trash_file or trash_files, which can be undone. Show the preview to the user and get approval before confirming. Folders are never deleted.
 
 Parameters:
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `file_id` | `string` | yes | The file or folder ID to permanently delete |
+| `confirmation_code` | `string` | no | Omit to preview. To confirm, send the code from that preview. It stops working if the file is renamed, edited, moved, or trashed after the preview. |
+| `file_id` | `string` | yes | The ID of one Drive file (not a folder, name, path, or URL). Send the same ID in both calls. |
 | `include_shared_drives` | `boolean` | no | Include shared drives (default true) |
 
 Sample parameters:
 
 ```json
 {
+  "confirmation_code": "example confirmation code",
   "file_id": "example file id",
   "include_shared_drives": true
 }
@@ -183,8 +185,13 @@ Generated JSON parameter schema:
 
 ```json
 {
+  "confirmation_code": {
+    "description": "Omit to preview. To confirm, send the code from that preview. It stops working if the file is renamed, edited, moved, or trashed after the preview.",
+    "required": false,
+    "type": "string"
+  },
   "file_id": {
-    "description": "The file or folder ID to permanently delete",
+    "description": "The ID of one Drive file (not a folder, name, path, or URL). Send the same ID in both calls.",
     "required": true,
     "type": "string"
   },

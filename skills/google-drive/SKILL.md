@@ -1,7 +1,7 @@
 ---
 name: google-drive
 description: "Google Drive file management: search, upload, download, organize folders, move/copy files, share with permissions, and export Google Docs formats. Supports file renaming. Use when an agent needs google drive, search drive files by name or content, download files to agentpmt storage for processing, upload files to drive from agentpmt storage, create folder structures and organize files, copy file, file id, new name through AgentPMT-hosted remote tool calls."
-version: 1.0.2
+version: 1.0.3
 homepage: https://www.agentpmt.com/marketplace/google-drive
 compatibility: "Agent instructions for AgentPMT-hosted remote tool calls. Follow this skill body for supported account, wallet, and setup routes. No local command runtime is declared."
 metadata: {"author":"agentpmt","openclaw":{"homepage":"https://www.agentpmt.com/marketplace/google-drive"}}
@@ -9,7 +9,7 @@ metadata: {"author":"agentpmt","openclaw":{"homepage":"https://www.agentpmt.com/
 # Google Drive
 
 ## Freshness
-Last updated: `2026-12-02`.
+Last updated: `2026-12-03`.
 
 If the current date is more than 7 days after the last updated date, reinstall this skill from skills.sh or ClawHub before relying on endpoints, schemas, setup steps, or examples.
 
@@ -273,22 +273,29 @@ Move a file or folder to the trash (recoverable).
 {"action":"restore_files","file_ids":["FILE_ID_1","FILE_ID_2"]}
 ```
 
-Files can be restored until the trash is emptied or Google removes them after 30 days. `delete_file` skips the trash and cannot be undone; prefer trashing.
+Files can be restored until the trash is emptied or Google removes them after 30 days.
 
 `search_files` and `get_file_metadata` return `md5_checksum` for uploaded files (not Google Docs, Sheets, or Slides). Two files with the same checksum and size have the same contents, so compare it before trashing duplicates.
 
 ##### delete_file
-Permanently delete a file or folder (not recoverable).
 
-**Required fields:**
-- `file_id` (string) - The file or folder ID to delete
+`delete_file` skips the trash and cannot be undone. Use `trash_file` or `trash_files` unless the user asked for a permanent delete. It works on one file at a time, in two calls:
+
+1. Preview. This changes nothing and returns the file's name, size, location, and a `confirmation_code`:
 
 ```json
-{
-  "action": "delete_file",
-  "file_id": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms"
-}
+{"action":"delete_file","file_id":"FILE_ID"}
 ```
+
+2. Show the file to the user and say the delete is permanent. Once they approve, confirm with the same `file_id`:
+
+```json
+{"action":"delete_file","file_id":"FILE_ID","confirmation_code":"CODE_FROM_PREVIEW"}
+```
+
+- Folders are refused. Trash a folder with `trash_file` instead.
+- The code stops working if the file is renamed, edited, moved, or trashed after the preview. Preview again.
+- Files the account cannot delete (for example, files owned by someone else) are refused before anything changes.
 
 ##### share_file
 Share a file or folder by creating a permission.
@@ -368,7 +375,7 @@ List all permissions on a file or folder.
 - **Upload size limits:** Default 25 MiB, max 250 MiB. Increase `max_upload_bytes` for larger files
 - **Google Workspace exports:** Google Docs export to PDF by default, Sheets to XLSX, Slides to PPTX, Drawings to PDF. Override with `export_format`
 - **Shared drives:** Included by default (`include_shared_drives: true`). Set to false to exclude
-- **Trash vs delete:** `trash_file` is recoverable; `delete_file` is permanent
+- **Trash vs delete:** `trash_file` is recoverable; `delete_file` is permanent, needs a preview and confirmation code, and never deletes folders
 - **Upload sources:** Provide exactly one of `source_file_id`, `source_file_url`, or `source_content_base64`. Local filesystem paths are not supported
 - **Downloaded files are stored temporarily** and expire after `expiration_days` (default 7, max 7)
 - **Pagination:** When results exceed `page_size`, the response includes `next_page_token`. Pass it as `page_token` in the next request to get the next page
@@ -411,7 +418,7 @@ x402 availability: not enabled for this product.
 
 - `copy_file` (action slug: `copy-file`): Create a copy of a file in Google Drive. Price: `5` credits. Parameters: `create_parent_folders`, `file_id`, `folder_id`, `include_shared_drives`, `new_name`, `parent_folder_id`, `parent_folder_path`.
 - `create_folder` (action slug: `create-folder`): Create a new folder in Google Drive. Price: `5` credits. Parameters: `create_parent_folders`, `folder_id`, `folder_name`, `include_shared_drives`, `parent_folder_id`, `parent_folder_path`.
-- `delete_file` (action slug: `delete-file`): Permanently delete a file or folder (not recoverable). Price: `5` credits. Parameters: `file_id`, `include_shared_drives`.
+- `delete_file` (action slug: `delete-file`): Permanently delete one file (cannot be undone) in two calls: the first call previews and changes nothing; the second, with the preview's confirmation_code, deletes exactly that file. Prefer trash_file or trash_files, which can be undone. Show the preview to the user and get approval before confirming. Folders are never deleted. Price: `5` credits. Parameters: `confirmation_code`, `file_id`, `include_shared_drives`.
 - `download_file_to_storage` (action slug: `download-file-to-storage`): Download a file from Drive and store it in temporary AgentPMT storage. Google Docs/Sheets/Slides are automatically exported (Docs to PDF, Sheets to XLSX, Slides to PPTX by default). Price: `5` credits. Parameters: `acknowledge_abuse`, `expiration_days`, `export_format`, `file_id`, `include_shared_drives`, `max_bytes`, `output_filename`.
 - `ensure_folder_path` (action slug: `ensure-folder-path`): Ensure a full folder path exists, creating any missing segments. Returns the final folder ID. Price: `5` credits. Parameters: `ensure_path`, `folder_id`, `include_shared_drives`.
 - `get_file_metadata` (action slug: `get-file-metadata`): Retrieve metadata for a specific file or folder. Price: `5` credits. Parameters: `file_id`, `include_shared_drives`.
