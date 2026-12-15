@@ -36,7 +36,7 @@ Action slug: `get-file`
 
 Price: `5` credits
 
-Get the full record for a Plaud recording: metadata, the audio download URL, and an inventory of its transcript blocks and notes. This is the tool that returns audio — `presigned_url` is a signed link to the recording's audio file, valid 24h, and is how you download it or hand the user a download link. Call this whenever the user asks for the audio, the download link, or the recording file itself; use get_transcript or get_note to read transcript or note bodies instead. Legacy reads work on Portal; identity serves them through V2 in shim mode or refuses them with replacement-tool guidance in reject mode.
+Get the full record for a Plaud recording: metadata, the audio download URL, and an inventory of its transcript blocks and notes. This is the tool that returns audio — `presigned_url` is a signed link to the recording's audio file, valid 24h, and is how you download it or hand the user a download link. Call this whenever the user asks for the audio, the download link, or the recording file itself; use get_transcript or get_note to read transcript or note bodies instead. Audio downloads are disabled for private share links. Legacy reads work on Portal; identity serves them through V2 in shim mode or refuses them with replacement-tool guidance in reject mode.
 
 Parameters:
 
@@ -58,6 +58,7 @@ Generated JSON parameter schema:
 {
   "file_id": {
     "description": "The file ID to retrieve",
+    "minLength": 1,
     "type": "string"
   }
 }
@@ -99,10 +100,10 @@ Parameters:
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `cursor` | `string` | no | Continuation from the same selected note; a source update requires restarting. |
+| `cursor` | `value` | no | Continuation from the same selected note; a source update requires restarting. |
 | `file_id` | `string` | yes | The file ID to retrieve notes for |
-| `limit` | `integer` | no | Text characters per page (default 4000), or array items (default 50, maximum 500). Requires note_index. |
-| `note_index` | `integer` | no | Zero-based index in the returned note_list; selects one note for bounded reading. |
+| `limit` | `value` | no | Text characters per page (default 4000), or array items (default 50, maximum 500). Requires note_index. |
+| `note_index` | `value` | no | Zero-based index in the returned note_list; selects one note for bounded reading. |
 
 Sample parameters:
 
@@ -110,8 +111,8 @@ Sample parameters:
 {
   "cursor": "example cursor",
   "file_id": "example file id",
-  "limit": 1,
-  "note_index": 0
+  "limit": "example limit",
+  "note_index": "example note index"
 }
 ```
 
@@ -120,24 +121,46 @@ Generated JSON parameter schema:
 ```json
 {
   "cursor": {
-    "description": "Continuation from the same selected note; a source update requires restarting.",
-    "type": "string"
+    "anyOf": [
+      {
+        "type": "string"
+      },
+      {
+        "type": "null"
+      }
+    ],
+    "description": "Continuation from the same selected note; a source update requires restarting."
   },
   "file_id": {
     "description": "The file ID to retrieve notes for",
+    "minLength": 1,
     "type": "string"
   },
   "limit": {
-    "description": "Text characters per page (default 4000), or array items (default 50, maximum 500). Requires note_index.",
-    "maximum": 16000,
-    "minimum": 1,
-    "type": "integer"
+    "anyOf": [
+      {
+        "maximum": 16000,
+        "minimum": 1,
+        "type": "integer"
+      },
+      {
+        "type": "null"
+      }
+    ],
+    "description": "Text characters per page (default 4000), or array items (default 50, maximum 500). Requires note_index."
   },
   "note_index": {
-    "description": "Zero-based index in the returned note_list; selects one note for bounded reading.",
-    "maximum": 9007199254740991,
-    "minimum": 0,
-    "type": "integer"
+    "anyOf": [
+      {
+        "maximum": 9007199254740991,
+        "minimum": 0,
+        "type": "integer"
+      },
+      {
+        "type": "null"
+      }
+    ],
+    "description": "Zero-based index in the returned note_list; selects one note for bounded reading."
   }
 }
 ```
@@ -154,19 +177,19 @@ Parameters:
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `block` | `string` | no | Which source block to fetch: `transaction` (default; raw transcript, speaker + timestamps), `transaction_polish` (AI-cleaned transcript; same per-utterance shape, keeps speaker + timestamps), `outline`, or `mark_memo` (highlights: the moments flagged by pressing the button on the device during recording; present only when the button was pressed, and returned under `marks`). Pair `mark_memo` with a `transaction` call to map each flagged moment onto what was said there. |
-| `cursor` | `string` | no | Opaque pagination cursor from a previous call's `next_cursor`. Omit to start from the first utterance. |
+| `block` | `value` | no | Which source block to fetch: `transaction` (default; raw transcript, speaker + timestamps), `transaction_polish` (AI-cleaned transcript; same per-utterance shape, keeps speaker + timestamps), `outline`, or `mark_memo` (highlights: the moments flagged by pressing the button on the device during recording; present only when the button was pressed, and returned under `marks`). Accepted aliases: transcript/transcription for transaction, polished for transaction_polish, highlights for mark_memo. Pair `mark_memo` with a `transaction` call to map each flagged moment onto what was said there. |
+| `cursor` | `value` | no | Opaque pagination cursor from a previous call's `next_cursor`. Omit to start from the first utterance. |
 | `file_id` | `string` | yes | The file ID to retrieve transcript for |
-| `limit` | `integer` | no | Max items to return in this page (default 50). Only applies to list-shaped blocks. |
+| `limit` | `value` | no | Max items to return in this page (default 50). Only applies to list-shaped blocks. |
 
 Sample parameters:
 
 ```json
 {
-  "block": "transaction",
+  "block": "example block",
   "cursor": "example cursor",
   "file_id": "example file id",
-  "limit": 1
+  "limit": "example limit"
 }
 ```
 
@@ -175,28 +198,54 @@ Generated JSON parameter schema:
 ```json
 {
   "block": {
-    "description": "Which source block to fetch: `transaction` (default; raw transcript, speaker + timestamps), `transaction_polish` (AI-cleaned transcript; same per-utterance shape, keeps speaker + timestamps), `outline`, or `mark_memo` (highlights: the moments flagged by pressing the button on the device during recording; present only when the button was pressed, and returned under `marks`). Pair `mark_memo` with a `transaction` call to map each flagged moment onto what was said there.",
-    "enum": [
-      "transaction",
-      "outline",
-      "transaction_polish",
-      "mark_memo"
+    "anyOf": [
+      {
+        "enum": [
+          "transaction",
+          "outline",
+          "transaction_polish",
+          "mark_memo",
+          "transcript",
+          "transcription",
+          "polished",
+          "highlights"
+        ],
+        "type": "string"
+      },
+      {
+        "type": "null"
+      }
     ],
-    "type": "string"
+    "description": "Which source block to fetch: `transaction` (default; raw transcript, speaker + timestamps), `transaction_polish` (AI-cleaned transcript; same per-utterance shape, keeps speaker + timestamps), `outline`, or `mark_memo` (highlights: the moments flagged by pressing the button on the device during recording; present only when the button was pressed, and returned under `marks`). Accepted aliases: transcript/transcription for transaction, polished for transaction_polish, highlights for mark_memo. Pair `mark_memo` with a `transaction` call to map each flagged moment onto what was said there."
   },
   "cursor": {
-    "description": "Opaque pagination cursor from a previous call's `next_cursor`. Omit to start from the first utterance.",
-    "type": "string"
+    "anyOf": [
+      {
+        "type": "string"
+      },
+      {
+        "type": "null"
+      }
+    ],
+    "description": "Opaque pagination cursor from a previous call's `next_cursor`. Omit to start from the first utterance."
   },
   "file_id": {
     "description": "The file ID to retrieve transcript for",
+    "minLength": 1,
     "type": "string"
   },
   "limit": {
-    "description": "Max items to return in this page (default 50). Only applies to list-shaped blocks.",
-    "maximum": 500,
-    "minimum": 1,
-    "type": "integer"
+    "anyOf": [
+      {
+        "maximum": 500,
+        "minimum": 1,
+        "type": "integer"
+      },
+      {
+        "type": "null"
+      }
+    ],
+    "description": "Max items to return in this page (default 50). Only applies to list-shaped blocks."
   }
 }
 ```
@@ -213,12 +262,12 @@ Parameters:
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `date_from` | `string` | no | Start date inclusive, YYYY-MM-DD, interpreted in the server's timezone. Sent to Portal; regional support varies. |
-| `date_to` | `string` | no | End date inclusive, YYYY-MM-DD, interpreted in the server's timezone. Sent to Portal; regional support varies. |
-| `page` | `integer` | no | Page number, 1-based (ignored when `query` is set) |
-| `page_size` | `integer` | no | Items per page, minimum 10 (ignored when `query` is set) |
-| `query` | `string` | no | Case-insensitive substring match on recording name. No backend support — scans the newest 500 recordings, narrowed to date_from/date_to first when given. |
-| `scan_page` | `integer` | no | Continue a name scan using next_scan_page; each call still scans at most 500 records. |
+| `date_from` | `value` | no | Start date inclusive, YYYY-MM-DD, interpreted in the server's timezone. Sent to Portal; regional support varies. |
+| `date_to` | `value` | no | End date inclusive, YYYY-MM-DD, interpreted in the server's timezone. Sent to Portal; regional support varies. |
+| `page` | `value` | no | Page number, 1-based (default 1; ignored when `query` is set) |
+| `page_size` | `value` | no | Items per page, 10–100 (values below 10 are raised to 10; default 20; ignored when `query` is set) |
+| `query` | `value` | no | Case-insensitive substring match on recording name. No backend support — scans the newest 500 recordings, narrowed to date_from/date_to first when given. |
+| `scan_page` | `value` | no | Continue a name scan using next_scan_page; each call still scans at most 500 records. |
 
 Sample parameters:
 
@@ -226,10 +275,10 @@ Sample parameters:
 {
   "date_from": "example date from",
   "date_to": "example date to",
-  "page": 1,
-  "page_size": 20,
-  "query": "example search query",
-  "scan_page": 1
+  "page": "example page",
+  "page_size": "example page size",
+  "query": "example query",
+  "scan_page": "example scan page"
 }
 ```
 
@@ -238,36 +287,76 @@ Generated JSON parameter schema:
 ```json
 {
   "date_from": {
-    "description": "Start date inclusive, YYYY-MM-DD, interpreted in the server's timezone. Sent to Portal; regional support varies.",
-    "type": "string"
+    "anyOf": [
+      {
+        "type": "string"
+      },
+      {
+        "type": "null"
+      }
+    ],
+    "description": "Start date inclusive, YYYY-MM-DD, interpreted in the server's timezone. Sent to Portal; regional support varies."
   },
   "date_to": {
-    "description": "End date inclusive, YYYY-MM-DD, interpreted in the server's timezone. Sent to Portal; regional support varies.",
-    "type": "string"
+    "anyOf": [
+      {
+        "type": "string"
+      },
+      {
+        "type": "null"
+      }
+    ],
+    "description": "End date inclusive, YYYY-MM-DD, interpreted in the server's timezone. Sent to Portal; regional support varies."
   },
   "page": {
-    "default": 1,
-    "description": "Page number, 1-based (ignored when `query` is set)",
-    "maximum": 9007199254740991,
-    "minimum": 1,
-    "type": "integer"
+    "anyOf": [
+      {
+        "maximum": 9007199254740991,
+        "minimum": 1,
+        "type": "integer"
+      },
+      {
+        "type": "null"
+      }
+    ],
+    "description": "Page number, 1-based (default 1; ignored when `query` is set)"
   },
   "page_size": {
-    "default": 20,
-    "description": "Items per page, minimum 10 (ignored when `query` is set)",
-    "maximum": 9007199254740991,
-    "minimum": 10,
-    "type": "integer"
+    "anyOf": [
+      {
+        "maximum": 100,
+        "minimum": 1,
+        "type": "integer"
+      },
+      {
+        "type": "null"
+      }
+    ],
+    "description": "Items per page, 10–100 (values below 10 are raised to 10; default 20; ignored when `query` is set)"
   },
   "query": {
-    "description": "Case-insensitive substring match on recording name. No backend support — scans the newest 500 recordings, narrowed to date_from/date_to first when given.",
-    "type": "string"
+    "anyOf": [
+      {
+        "type": "string"
+      },
+      {
+        "type": "null"
+      }
+    ],
+    "description": "Case-insensitive substring match on recording name. No backend support — scans the newest 500 recordings, narrowed to date_from/date_to first when given."
   },
   "scan_page": {
-    "description": "Continue a name scan using next_scan_page; each call still scans at most 500 records.",
-    "maximum": 1000,
-    "minimum": 1,
-    "type": "integer"
+    "anyOf": [
+      {
+        "maximum": 1000,
+        "minimum": 1,
+        "type": "integer"
+      },
+      {
+        "type": "null"
+      }
+    ],
+    "description": "Continue a name scan using next_scan_page; each call still scans at most 500 records."
   }
 }
 ```
