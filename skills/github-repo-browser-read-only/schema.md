@@ -68,7 +68,7 @@ Action slug: `commit-files`
 
 Price: `5` credits
 
-Write or delete up to 100 files (20 MB) in one commit. Creates the branch if it doesn't exist. Needs Contribute; committing to the default branch or a protected branch needs Full write.
+Write or delete files in one commit, within GitHub's limits: 100 MB per file and 2 GB in total. Send files bigger than a few MB as file_id, since inline content counts toward the 32 MB request limit. Creates the branch if it doesn't exist. Needs Contribute; committing to the default branch or a protected branch needs Full write.
 
 Parameters:
 
@@ -450,70 +450,6 @@ Generated JSON parameter schema:
 }
 ```
 
-## `download_repo_to_storage`
-
-Action slug: `download-repo-to-storage`
-
-Price: `5` credits
-
-Download a repository archive as a .tar.gz file and save it to file storage. Use ref to select a branch, tag, or commit. Use path to optionally filter to a specific subdirectory. Archives up to 100 MB are supported.
-
-Parameters:
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `owner` | `string` | yes | Repository owner. |
-| `path` | `string` | no | Subdirectory to filter the archive to. Only files under this path will be included. |
-| `ref` | `string` | no | Branch, tag, or commit SHA. Defaults to repository default branch. |
-| `repo` | `string` | yes | Repository name. |
-| `timeout_seconds` | `integer` | no | HTTP timeout in seconds. |
-
-Sample parameters:
-
-```json
-{
-  "owner": "example owner",
-  "path": "example path",
-  "ref": "example ref",
-  "repo": "example repo",
-  "timeout_seconds": 5
-}
-```
-
-Generated JSON parameter schema:
-
-```json
-{
-  "owner": {
-    "description": "Repository owner.",
-    "required": true,
-    "type": "string"
-  },
-  "path": {
-    "description": "Subdirectory to filter the archive to. Only files under this path will be included.",
-    "required": false,
-    "type": "string"
-  },
-  "ref": {
-    "description": "Branch, tag, or commit SHA. Defaults to repository default branch.",
-    "required": false,
-    "type": "string"
-  },
-  "repo": {
-    "description": "Repository name.",
-    "required": true,
-    "type": "string"
-  },
-  "timeout_seconds": {
-    "description": "HTTP timeout in seconds.",
-    "maximum": 120,
-    "minimum": 5,
-    "required": false,
-    "type": "integer"
-  }
-}
-```
-
 ## `download_to_storage`
 
 Action slug: `download-to-storage`
@@ -642,6 +578,81 @@ Generated JSON parameter schema:
   "owner": {
     "description": "Repository owner.",
     "required": true,
+    "type": "string"
+  },
+  "repo": {
+    "description": "Repository name.",
+    "required": true,
+    "type": "string"
+  },
+  "timeout_seconds": {
+    "description": "HTTP timeout in seconds.",
+    "maximum": 120,
+    "minimum": 5,
+    "required": false,
+    "type": "integer"
+  }
+}
+```
+
+## `get_download_link`
+
+Action slug: `get-download-link`
+
+Price: `5` credits
+
+Download a repository (or one file) straight from GitHub: returns GitHub's own direct download link, and nothing is copied to file storage. Without path: the whole repository as tar.gz or zip, any size. With path: one file. The link works without credentials; a private repository's link expires in 5 minutes and a file link is meant to be used once, so fetch it right away (for example with code execution).
+
+Parameters:
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `archive_format` | `string` | no | Archive format for a whole-repository link. Default tar.gz. |
+| `owner` | `string` | yes | Repository owner. |
+| `path` | `string` | no | One file to link to. Leave it out for the whole repository. |
+| `ref` | `string` | no | Branch, tag, or commit SHA. Defaults to repository default branch. |
+| `repo` | `string` | yes | Repository name. |
+| `timeout_seconds` | `integer` | no | HTTP timeout in seconds. |
+
+Sample parameters:
+
+```json
+{
+  "archive_format": "tar.gz",
+  "owner": "example owner",
+  "path": "example path",
+  "ref": "example ref",
+  "repo": "example repo",
+  "timeout_seconds": 5
+}
+```
+
+Generated JSON parameter schema:
+
+```json
+{
+  "archive_format": {
+    "description": "Archive format for a whole-repository link. Default tar.gz.",
+    "enum": [
+      "tar.gz",
+      "zip"
+    ],
+    "required": false,
+    "type": "string"
+  },
+  "owner": {
+    "description": "Repository owner.",
+    "required": true,
+    "type": "string"
+  },
+  "path": {
+    "description": "One file to link to. Leave it out for the whole repository.",
+    "required": false,
+    "type": "string"
+  },
+  "ref": {
+    "description": "Branch, tag, or commit SHA. Defaults to repository default branch.",
+    "required": false,
     "type": "string"
   },
   "repo": {

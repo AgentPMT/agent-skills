@@ -1,7 +1,7 @@
 ---
 name: github-repo-browser-read-only
 description: "GitHub Repo Manager: GitHub access for agents at the permission level the user chose. Use when an agent needs github repo manager, github repo browser read only, browse your private github repositories from a chat agent, explore any public repository's folder structure and source files, read readme files and documentation from any repo, search for code patterns across your repositories or any public project, add comment, owner through AgentPMT-hosted remote tool calls."
-version: 1.0.2
+version: 1.0.3
 homepage: https://www.agentpmt.com/marketplace/github-repo-browser-read-only
 compatibility: "Agent instructions for AgentPMT-hosted remote tool calls. Follow this skill body for supported account, wallet, and setup routes. No local command runtime is declared."
 metadata: {"author":"agentpmt","openclaw":{"homepage":"https://www.agentpmt.com/marketplace/github-repo-browser-read-only"}}
@@ -14,7 +14,7 @@ Last updated: `2026-12-21`.
 If the current date is more than 7 days after the last updated date, reinstall this skill from skills.sh or ClawHub before relying on endpoints, schemas, setup steps, or examples.
 
 ## What This Tool Does
-Give your AI agent access to your GitHub repositories at the permission level you choose. Browse your personal repos, organization repos, and any public project on GitHub. Explore folder structures, read source files and READMEs, view branches, commit history, and pull requests, and search across repositories or code. Download individual files or entire repository archives to file storage with integrity verification. When you allow it, agents can also open issues, comment, create branches, commit files, open and update pull requests, request reviewers, merge, and delete branches. On the GitHub connection you choose a permission level (Read only, Contribute, or Full write) and which repositories agents can use. Agents get Read only until you choose otherwise, and any public repository is always readable. With Contribute, agents put changes on a new branch and open a pull request, so a person merges every change.
+Give your AI agent access to your GitHub repositories at the permission level you choose. Browse your personal repos, organization repos, and any public project on GitHub. Explore folder structures, read source files and READMEs, view branches, commit history, and pull requests, and search across repositories or code. Download individual files to file storage with integrity verification, or get GitHub's own download link for a whole repository of any size. When you allow it, agents can also open issues, comment, create branches, commit files, open and update pull requests, request reviewers, merge, and delete branches. On the GitHub connection you choose a permission level (Read only, Contribute, or Full write) and which repositories agents can use. Agents get Read only until you choose otherwise, and any public repository is always readable. With Contribute, agents put changes on a new branch and open a pull request, so a person merges every change.
 
 ## Product Instructions
 ### GitHub Repo Manager
@@ -227,8 +227,13 @@ Optional fields:
 {"action":"download_to_storage","owner":"acme","repo":"platform","path":"assets/logo.png","ref":"main"}
 ```
 
-##### `download_repo_to_storage`
-Download a repository archive as a `.tar.gz` file and save it to file storage. Returns a `file_id` and `signed_url`. Use `ref` to select a specific branch, tag, or commit SHA. Use `path` to optionally filter the archive to a subdirectory.
+##### `get_download_link`
+Download a repository, or one file, straight from GitHub. Returns GitHub's own direct download link (`download_url`); nothing is copied to file storage, and there is no size limit.
+
+- Without `path`: the whole repository as an archive. `archive_format` is `tar.gz` (default) or `zip`. Every file sits under one top-level folder that GitHub names after the repository and commit; to use one directory, download the archive and take that folder from it.
+- With `path`: one file.
+
+The link works without GitHub credentials. A private repository's archive link expires after 5 minutes, and a file link is meant to be used once, so fetch it right away, for example with code execution (`curl -L -o repo.tar.gz "<download_url>"`). Ask again for a fresh link if one has expired. Anyone holding a private repository's link can download it until it expires, so don't share it.
 
 Required fields:
 - `owner`
@@ -236,16 +241,17 @@ Required fields:
 
 Optional fields:
 - `ref`: branch, tag, or commit SHA (defaults to the repository's default branch)
-- `path`: subdirectory to filter the archive to
+- `path`: one file to link to
+- `archive_format`: `tar.gz` or `zip`
 
 Download an entire repository:
 ```json
-{"action":"download_repo_to_storage","owner":"acme","repo":"platform","ref":"main"}
+{"action":"get_download_link","owner":"acme","repo":"platform","ref":"main"}
 ```
 
-Download only a subdirectory:
+Link to one file:
 ```json
-{"action":"download_repo_to_storage","owner":"acme","repo":"platform","ref":"v2.1.0","path":"service"}
+{"action":"get_download_link","owner":"acme","repo":"platform","path":"assets/logo.png"}
 ```
 
 ##### `list_pull_requests`
@@ -299,7 +305,9 @@ Required: `owner`, `repo`, `branch`. Optional: `from_ref` (branch, tag, or SHA; 
 ```
 
 ##### `commit_files` (Contribute; Full write for the default or a protected branch)
-Write or delete up to 100 files (20 MB total) in one commit. If `branch` doesn't exist it is created from `base_branch` (default: the default branch).
+Write or delete files in one commit. If `branch` doesn't exist it is created from `base_branch` (default: the default branch).
+
+The limits are GitHub's own: each file can be up to 100 MB and the commit up to 2 GB in total. `content` and `content_base64` travel inside the request, which can be at most 32 MB, so upload bigger files to AgentPMT file storage and pass their `file_id`.
 
 Required: `owner`, `repo`, `branch`, `message`, `files`. Optional: `base_branch`.
 
@@ -379,14 +387,14 @@ Required: `owner`, `repo`, `branch`.
 - `list_commits` uses GitHub's commit listing endpoint and applies the `since_hours` filter by converting it to a GitHub `since` timestamp.
 - `get_file` and `get_readme` return UTF-8 decoded text content for files up to 1 MB.
 - `download_to_storage` downloads raw bytes (any file type) up to 100 MB and verifies integrity via git SHA1 before uploading to file storage.
-- `download_repo_to_storage` downloads a full repository archive (or a filtered subdirectory) as a `.tar.gz` file up to 100 MB and uploads it to file storage.
+- `get_download_link` returns GitHub's own download link for a repository or a file; repositories are never copied to file storage.
 - Every action accepts `timeout_seconds` (5-120, default 30) for each GitHub call it makes.
 
 ## When To Use
 - Use this skill for `GitHub Repo Manager` on AgentPMT.
 - Use it when an agent needs this specific tool's behavior, schema, inputs, outputs, and invocation shape.
 - Search and activation keywords: github repo manager, github repo browser read only, browse your private github repositories from a chat agent, explore any public repository's folder structure and source files, read readme files and documentation from any repo, search for code patterns across your repositories or any public project, add comment, owner.
-- Supported action names: `add_comment`, `commit_files`, `create_branch`, `create_issue`, `create_pull_request`, `delete_branch`, `download_repo_to_storage`, `download_to_storage`, `get_access`, `get_commit`, `get_file`, `get_pull_request`, `get_readme`, `get_repo`, `list_branches`, `list_commits`, `list_directory`, `list_my_repos`, `list_org_repos`, `list_pull_requests`, `merge_pull_request`, `request`, `request_reviewers`, `search_code`, `search_repositories`, `update_issue`, `update_pull_request`.
+- Supported action names: `add_comment`, `commit_files`, `create_branch`, `create_issue`, `create_pull_request`, `delete_branch`, `download_to_storage`, `get_access`, `get_commit`, `get_download_link`, `get_file`, `get_pull_request`, `get_readme`, `get_repo`, `list_branches`, `list_commits`, `list_directory`, `list_my_repos`, `list_org_repos`, `list_pull_requests`, `merge_pull_request`, `request`, `request_reviewers`, `search_code`, `search_repositories`, `update_issue`, `update_pull_request`.
 
 ## Use Cases
 - Browse your private GitHub repositories from a chat agent
@@ -418,15 +426,15 @@ Supported action count: `27`.
 x402 availability: not enabled for this product.
 
 - `add_comment` (action slug: `add-comment`): Comment on an issue or pull request. Needs Contribute. Price: `5` credits. Parameters: `body`, `number`, `owner`, `repo`.
-- `commit_files` (action slug: `commit-files`): Write or delete up to 100 files (20 MB) in one commit. Creates the branch if it doesn't exist. Needs Contribute; committing to the default branch or a protected branch needs Full write. Price: `5` credits. Parameters: `base_branch`, `branch`, `files`, `message`, `owner`, `repo`, `timeout_seconds`.
+- `commit_files` (action slug: `commit-files`): Write or delete files in one commit, within GitHub's limits: 100 MB per file and 2 GB in total. Send files bigger than a few MB as file_id, since inline content counts toward the 32 MB request limit. Creates the branch if it doesn't exist. Needs Contribute; committing to the default branch or a protected branch needs Full write. Price: `5` credits. Parameters: `base_branch`, `branch`, `files`, `message`, `owner`, `repo`, `timeout_seconds`.
 - `create_branch` (action slug: `create-branch`): Create a branch from a branch, tag, or SHA. Needs Contribute. Price: `5` credits. Parameters: `branch`, `from_ref`, `owner`, `repo`.
 - `create_issue` (action slug: `create-issue`): Open an issue. Needs Contribute. Price: `5` credits. Parameters: `assignees`, `body`, `labels`, `owner`, `repo`, `title`.
 - `create_pull_request` (action slug: `create-pull-request`): Open a pull request. Needs Contribute. Price: `5` credits. Parameters: `base`, `body`, `draft`, `head`, `maintainer_can_modify`, `owner`, `repo`, `title`.
 - `delete_branch` (action slug: `delete-branch`): Delete a branch other than the default branch. Needs Full write. Price: `5` credits. Parameters: `branch`, `owner`, `repo`.
-- `download_repo_to_storage` (action slug: `download-repo-to-storage`): Download a repository archive as a .tar.gz file and save it to file storage. Use ref to select a branch, tag, or commit. Use path to optionally filter to a specific subdirectory. Archives up to 100 MB are supported. Price: `5` credits. Parameters: `owner`, `path`, `ref`, `repo`, `timeout_seconds`.
 - `download_to_storage` (action slug: `download-to-storage`): Download a single file from a GitHub repository and save it to file storage with SHA1 integrity verification. Returns a file_id and signed_url. Supports files up to 100 MB including binary files. Price: `5` credits. Parameters: `owner`, `path`, `ref`, `repo`, `timeout_seconds`.
 - `get_access` (action slug: `get-access`): Show this agent's GitHub permission level (Read only, Contribute, or Full write), allowed repositories, and the actions it may use. Call this first. Price: `0` credits. Parameters: none.
 - `get_commit` (action slug: `get-commit`): Fetch a specific commit by SHA, including changed files and commit stats. Price: `5` credits. Parameters: `commit_sha`, `owner`, `repo`, `timeout_seconds`.
+- `get_download_link` (action slug: `get-download-link`): Download a repository (or one file) straight from GitHub: returns GitHub's own direct download link, and nothing is copied to file storage. Without path: the whole repository as tar.gz or zip, any size. With path: one file. The link works without credentials; a private repository's link expires in 5 minutes and a file link is meant to be used once, so fetch it right away (for example with code execution). Price: `5` credits. Parameters: `archive_format`, `owner`, `path`, `ref`, `repo`, `timeout_seconds`.
 - `get_file` (action slug: `get-file`): Read a text file from a repository at a branch, tag, or commit. Binary and oversized files are rejected. Price: `5` credits. Parameters: `owner`, `path`, `ref`, `repo`, `timeout_seconds`.
 - `get_pull_request` (action slug: `get-pull-request`): Pull request details, review state, and changed files (optionally with diffs). Price: `5` credits. Parameters: `include_files`, `include_patch`, `number`, `owner`, `repo`.
 - `get_readme` (action slug: `get-readme`): Fetch the repository README content and metadata. Price: `5` credits. Parameters: `owner`, `ref`, `repo`, `timeout_seconds`.
