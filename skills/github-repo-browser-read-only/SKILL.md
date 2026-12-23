@@ -1,7 +1,7 @@
 ---
 name: github-repo-browser-read-only
 description: "GitHub Repo Manager: GitHub access for agents at the permission level the user chose. Use when an agent needs github repo manager, github repo browser read only, browse your private github repositories from a chat agent, explore any public repository's folder structure and source files, read readme files and documentation from any repo, search for code patterns across your repositories or any public project, add comment, owner through AgentPMT-hosted remote tool calls."
-version: 1.0.3
+version: 1.0.4
 homepage: https://www.agentpmt.com/marketplace/github-repo-browser-read-only
 compatibility: "Agent instructions for AgentPMT-hosted remote tool calls. Follow this skill body for supported account, wallet, and setup routes. No local command runtime is declared."
 metadata: {"author":"agentpmt","openclaw":{"homepage":"https://www.agentpmt.com/marketplace/github-repo-browser-read-only"}}
@@ -9,7 +9,7 @@ metadata: {"author":"agentpmt","openclaw":{"homepage":"https://www.agentpmt.com/
 # GitHub Repo Manager
 
 ## Freshness
-Last updated: `2026-12-21`.
+Last updated: `2026-12-23`.
 
 If the current date is more than 7 days after the last updated date, reinstall this skill from skills.sh or ClawHub before relying on endpoints, schemas, setup steps, or examples.
 
@@ -28,15 +28,15 @@ The user picks a **permission level** and a list of **repositories** in AgentPMT
 | Level | Allows |
 |---|---|
 | Read only (default) | Read repositories, files, commits, issues, and pull requests. |
-| Contribute | Also open issues, comment, create branches, commit to branches other than the default or a protected branch, open and edit pull requests, request reviewers. |
-| Full write | Also commit to the default or a protected branch, merge pull requests, edit or close issues, close or reopen pull requests, delete branches. |
+| Contribute | Also open issues, comment, create branches, commit or push to branches other than the default or a protected branch, open and edit pull requests, request reviewers. |
+| Full write | Also commit or push to the default or a protected branch, merge pull requests, edit or close issues, close or reopen pull requests, delete branches. |
 
 - Repositories in the list can be read and written at that level. A list of `*` means every repository the connected account can access.
 - Any public repository can always be read, but only listed repositories can be written. With an empty list, the agent can only read public repositories.
 - Private repositories outside the list can't be used at all. They are left out of `list_my_repos`, `list_org_repos`, and search results, and other actions on them return `error_type: "permission_denied"`. Searches that hid results return `total_count: null`.
 - Repository results include `agent_access` (`permission_level` and `can_write`) for that repository.
 - To use another repository, ask the user to add it to the Repositories setting on the GitHub connection in AgentPMT, written as `owner/repo` (for example `acme/web`), or `*` for every repository.
-- With Contribute, put changes on a new branch with `commit_files` and open a pull request; a person merges it.
+- With Contribute, put changes on a new branch with `commit_files` or `push_bundle` and open a pull request; a person merges it.
 - A refused action returns `error_type: "permission_denied"`. Ask the user to change the settings in AgentPMT; don't retry.
 
 #### Actions
@@ -335,6 +335,26 @@ A file you change keeps its current mode, so an executable script stays executab
 
 Returns `commit_sha`, `commit_url`, and `created_branch`. If the files already match, nothing is committed and `committed` is false.
 
+`commit_files` makes a new commit. To push commits you already made, keeping their IDs, use `push_bundle`.
+
+##### `push_bundle` (Contribute; Full write for the default or a protected branch)
+Push commits you made yourself, with their exact commit IDs, from a git bundle. Use it when the commits must keep their IDs (signed commits, or commits something else refers to by ID), or for history `commit_files` can't make, such as several commits or merges.
+
+1. Make the bundle where the commits are. `git bundle create changes.bundle origin/main..my-branch` holds only the new commits; GitHub must already have the commits they build on. `git bundle create changes.bundle my-branch` holds the whole history.
+2. Upload it to AgentPMT file storage and pass its `file_id`.
+
+Required: `owner`, `repo`, `branch` (the GitHub branch to create or update), `file_id`. Optional: `bundle_ref`, the branch in the bundle to push (e.g. `my-branch`), when the bundle has more than one.
+
+- A `branch` that doesn't exist is created at the bundle's commit.
+- An existing `branch` only moves forward: the bundle must build on its latest commit. If it doesn't, nothing changes and the error says so. Rebase onto the branch and make the bundle again, or push to a new branch.
+- GitHub's limits apply: 2 GB per push and 100 MB per file. So do branch protection and the repository's push rules, and GitHub refuses commits that change `.github/workflows/`. GitHub's own reason for a refusal (such as GH001 for large files or GH013 for rule violations) is in the error.
+
+```json
+{"action": "push_bundle", "owner": "acme", "repo": "web", "branch": "feature/import", "file_id": "<file_id of changes.bundle>"}
+```
+
+Returns `commit_sha` (the bundle's own commit), `commit_url`, `created_branch`, and `previous_sha`. If the branch is already at that commit, nothing is pushed and `pushed` is false.
+
 ##### `create_pull_request` (Contribute)
 Required: `owner`, `repo`, `title`, `head` (branch, or `user:branch` from a fork). Optional: `base` (defaults to the default branch), `body`, `draft`, `maintainer_can_modify`.
 
@@ -394,7 +414,7 @@ Required: `owner`, `repo`, `branch`.
 - Use this skill for `GitHub Repo Manager` on AgentPMT.
 - Use it when an agent needs this specific tool's behavior, schema, inputs, outputs, and invocation shape.
 - Search and activation keywords: github repo manager, github repo browser read only, browse your private github repositories from a chat agent, explore any public repository's folder structure and source files, read readme files and documentation from any repo, search for code patterns across your repositories or any public project, add comment, owner.
-- Supported action names: `add_comment`, `commit_files`, `create_branch`, `create_issue`, `create_pull_request`, `delete_branch`, `download_to_storage`, `get_access`, `get_commit`, `get_download_link`, `get_file`, `get_pull_request`, `get_readme`, `get_repo`, `list_branches`, `list_commits`, `list_directory`, `list_my_repos`, `list_org_repos`, `list_pull_requests`, `merge_pull_request`, `request`, `request_reviewers`, `search_code`, `search_repositories`, `update_issue`, `update_pull_request`.
+- Supported action names: `add_comment`, `commit_files`, `create_branch`, `create_issue`, `create_pull_request`, `delete_branch`, `download_to_storage`, `get_access`, `get_commit`, `get_download_link`, `get_file`, `get_pull_request`, `get_readme`, `get_repo`, `list_branches`, `list_commits`, `list_directory`, `list_my_repos`, `list_org_repos`, `list_pull_requests`, `merge_pull_request`, `push_bundle`, `request`, `request_reviewers`, `search_code`, `search_repositories`, `update_issue`, `update_pull_request`.
 
 ## Use Cases
 - Browse your private GitHub repositories from a chat agent
@@ -422,7 +442,7 @@ No categories or industry tags are published for this tool.
 
 ## Actions And Schema
 Complete generated action schema: `./schema.md`.
-Supported action count: `27`.
+Supported action count: `28`.
 x402 availability: not enabled for this product.
 
 - `add_comment` (action slug: `add-comment`): Comment on an issue or pull request. Needs Contribute. Price: `5` credits. Parameters: `body`, `number`, `owner`, `repo`.
@@ -446,6 +466,7 @@ x402 availability: not enabled for this product.
 - `list_org_repos` (action slug: `list-org-repos`): List repositories for an organization the connected account can access. Each repository shows whether this agent can write to it. Price: `5` credits. Parameters: `direction`, `org`, `page`, `per_page`, `sort`, `timeout_seconds`, `type_filter`.
 - `list_pull_requests` (action slug: `list-pull-requests`): List pull requests, newest first. Price: `5` credits. Parameters: `base`, `head`, `owner`, `page`, `per_page`, `repo`, `state`.
 - `merge_pull_request` (action slug: `merge-pull-request`): Merge a pull request. Needs Full write. Price: `5` credits. Parameters: `commit_message`, `commit_title`, `expected_head_sha`, `merge_method`, `number`, `owner`, `repo`.
+- `push_bundle` (action slug: `push-bundle`): Push commits you made yourself, with their exact commit IDs, from a git bundle in file storage (git bundle create changes.bundle origin/main..my-branch). Creates branch at the bundle's commit, or moves an existing branch forward; never drops commits. GitHub's limits apply: 2 GB per push, 100 MB per file. Needs Contribute; pushing to the default branch or a protected branch needs Full write. Price: `5` credits. Parameters: `branch`, `bundle_ref`, `file_id`, `owner`, `repo`.
 - `request` (action slug: `request`): Read any other GitHub REST endpoint under /repos/{owner}/{repo} with GET, such as releases, workflow runs, or check runs. Webhooks, deploy keys, secrets, variables, and secret scanning alerts can't be read. Responses over 2 MB are refused. Price: `5` credits. Parameters: `api_path`, `query_params`.
 - `request_reviewers` (action slug: `request-reviewers`): Request reviews on a pull request. Needs Contribute. Price: `5` credits. Parameters: `number`, `owner`, `repo`, `reviewers`, `team_reviewers`.
 - `search_code` (action slug: `search-code`): Search code visible to the connected account, optionally scoped to a specific repository. Price: `5` credits. Parameters: `order`, `owner`, `page`, `per_page`, `query`, `repo`, `sort`, `timeout_seconds`.

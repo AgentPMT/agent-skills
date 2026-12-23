@@ -1500,6 +1500,68 @@ Generated JSON parameter schema:
 }
 ```
 
+## `push_bundle`
+
+Action slug: `push-bundle`
+
+Price: `5` credits
+
+Push commits you made yourself, with their exact commit IDs, from a git bundle in file storage (git bundle create changes.bundle origin/main..my-branch). Creates branch at the bundle's commit, or moves an existing branch forward; never drops commits. GitHub's limits apply: 2 GB per push, 100 MB per file. Needs Contribute; pushing to the default branch or a protected branch needs Full write.
+
+Parameters:
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `branch` | `string` | yes | GitHub branch to create or move forward. |
+| `bundle_ref` | `string` | no | The branch in the bundle to push (e.g. my-branch), when the bundle has more than one. |
+| `file_id` | `string` | yes | file_id of the git bundle in AgentPMT file storage. |
+| `owner` | `string` | yes | Repository owner (user or organization). |
+| `repo` | `string` | yes | Repository name. |
+
+Sample parameters:
+
+```json
+{
+  "branch": "example branch",
+  "bundle_ref": "example bundle ref",
+  "file_id": "example file id",
+  "owner": "example owner",
+  "repo": "example repo"
+}
+```
+
+Generated JSON parameter schema:
+
+```json
+{
+  "branch": {
+    "description": "GitHub branch to create or move forward.",
+    "required": true,
+    "type": "string"
+  },
+  "bundle_ref": {
+    "description": "The branch in the bundle to push (e.g. my-branch), when the bundle has more than one.",
+    "required": false,
+    "type": "string"
+  },
+  "file_id": {
+    "description": "file_id of the git bundle in AgentPMT file storage.",
+    "required": true,
+    "type": "string"
+  },
+  "owner": {
+    "description": "Repository owner (user or organization).",
+    "required": true,
+    "type": "string"
+  },
+  "repo": {
+    "description": "Repository name.",
+    "required": true,
+    "type": "string"
+  }
+}
+```
+
 ## `request`
 
 Action slug: `request`
